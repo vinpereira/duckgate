@@ -15,6 +15,7 @@ from duckgate.catalog import (
 )
 from duckgate.config import find_config, load_config
 from duckgate.engine import S3Credentials, create_connection
+from duckgate.output import fetch_result, render_csv, render_json, render_table
 
 _REFRESH_HELP = "Re-discover Glue tables instead of using the cached catalog"
 
@@ -98,15 +99,15 @@ def cli(
     if query_str is not None:
         start = time.monotonic()
         try:
-            df = run_script(
-                conn, catalog, query_str, set(), effective_timeout, effective_limit
-            ).fetchdf()
+            columns, rows = fetch_result(
+                run_script(conn, catalog, query_str, set(), effective_timeout, effective_limit)
+            )
             if output_format == "csv":
-                click.echo(df.to_csv(index=False), nl=False)
+                click.echo(render_csv(columns, rows), nl=False)
             elif output_format == "json":
-                click.echo(df.to_json(orient="records", indent=2))
+                click.echo(render_json(columns, rows))
             else:
-                click.echo(df.to_string(index=False))
+                click.echo(render_table(columns, rows))
         except QueryTimeoutError as e:
             click.echo(f"Error: {e}", err=True)
             _echo_slow_hint(catalog, query_str, start, True, config.query.slow_hint_seconds)
@@ -174,8 +175,8 @@ def describe(name, refresh):
 
     conn = create_connection(config)
     try:
-        df = describe_table(conn, catalog[name]).fetchdf()
-        click.echo(df.to_string(index=False))
+        columns, rows = fetch_result(describe_table(conn, catalog[name]))
+        click.echo(render_table(columns, rows))
     except Exception as e:
         click.echo(f"Error: {e}", err=True)
         raise SystemExit(1) from e

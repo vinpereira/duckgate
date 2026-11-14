@@ -6,8 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-12
+
 ### Changed
 
+- **pandas is no longer a dependency.** Results are printed with the standard library, so a
+  run that prints a result no longer imports pandas (~0.3s per run; ~2.3s on the first run
+  after install) and the install drops ~70 MB (pandas + numpy). Output changes:
+  - `table`: numbers aligned right and text left; NULL shown as `NULL` instead of
+    `None`/`NaN`/`NaT`; integer columns containing NULLs stay integers (pandas printed
+    `1.0`); an empty `-q` result prints its header instead of pandas' "Empty DataFrame"
+    block.
+  - `json`: dates/timestamps are ISO 8601 strings (pandas wrote epoch milliseconds);
+    `NaN`/`Infinity` become `null`; duplicate column names are an error (as with pandas).
+  - `csv`: unchanged apart from the above NULL/number handling.
+- Publishing to PyPI now runs the test and lint workflows first; a tag whose build fails
+  them is not published.
 - Development and CI now run on DuckDB 2.0.0 (lockfile), which is what a fresh install
   resolves to; the supported range is unchanged (`>=1.3.0`, still tested by the floor job).
 

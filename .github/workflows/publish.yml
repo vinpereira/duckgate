@@ -6,7 +6,15 @@ on:
       - "v*"
 
 jobs:
+  # the same checks as on main — a failing build must never reach PyPI
+  tests:
+    uses: ./.github/workflows/test.yml
+
+  lint:
+    uses: ./.github/workflows/lint.yml
+
   build:
+    needs: [tests, lint]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

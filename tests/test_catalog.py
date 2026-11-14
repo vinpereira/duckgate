@@ -541,9 +541,9 @@ def test_describe_table_shows_columns(duck_conn, sample_parquet_bytes, moto_serv
     _configure_duck_s3(duck_conn, moto_server)
 
     spec = TableSpec(path="s3://describe-bucket/data/*.parquet", format="parquet")
-    df = describe_table(duck_conn, spec).fetchdf()
+    columns = [row[0] for row in describe_table(duck_conn, spec).fetchall()]
 
-    assert list(df["column_name"]) == ["id", "name"]
+    assert columns == ["id", "name"]
     # describe_table must not leave a registered view behind
     rows = duck_conn.execute(
         "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'"

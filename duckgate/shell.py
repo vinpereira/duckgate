@@ -10,6 +10,7 @@ from prompt_toolkit.history import FileHistory, InMemoryHistory
 from prompt_toolkit.key_binding import KeyBindings
 
 from duckgate.catalog import QueryTimeoutError, describe_table, run_script, slow_query_hint
+from duckgate.output import fetch_result, render_table
 
 HISTORY_PATH = Path.home() / ".duckgate" / "history"
 
@@ -158,8 +159,8 @@ class Shell:
             return
         try:
             self._apply_credentials()
-            df = describe_table(self.conn, self.catalog[table]).fetchdf()
-            click.echo(df.to_string(index=False))
+            columns, rows = fetch_result(describe_table(self.conn, self.catalog[table]))
+            click.echo(render_table(columns, rows))
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
 
@@ -168,8 +169,10 @@ class Shell:
         timed_out = False
         try:
             self._apply_credentials()
-            df = _execute(self.conn, self.catalog, self.registered, text, self.timeout, self.limit)
-            click.echo("(0 rows)" if df.empty else df.to_string(index=False))
+            columns, rows = _execute(
+                self.conn, self.catalog, self.registered, text, self.timeout, self.limit
+            )
+            click.echo(render_table(columns, rows) if rows else "(0 rows)")
         except QueryTimeoutError as e:
             timed_out = True
             click.echo(f"Error: {e}", err=True)
@@ -241,6 +244,6 @@ def _execute(conn, catalog, registered, text, timeout, limit):
     # the other is a harmless no-op.
     previous = signal.signal(signal.SIGINT, lambda *_: conn.interrupt())
     try:
-        return run_script(conn, catalog, text, registered, timeout, limit).fetchdf()
+        return fetch_result(run_script(conn, catalog, text, registered, timeout, limit))
     finally:
         signal.signal(signal.SIGINT, previous)

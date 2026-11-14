@@ -116,6 +116,10 @@ duckgate < report.sql                        # ...or pipe it in (same as -f -)
 printed (in `--format table|csv|json`). The default row limit and `--timeout` apply to each
 statement on its own — the limit only to the last one.
 
+Output formats: `table` aligns numbers right and text left and shows SQL NULL as `NULL`;
+`csv` writes NULL as an empty field; `json` writes a list of objects with dates/timestamps as
+ISO 8601 strings and NULL as `null`.
+
 `duckgate init` accepts Enter to take the suggested default, or a path you type (e.g. a local
 `duckgate.toml` for a per-project override). Pass `-p`/`--path` to skip the prompt entirely —
 handy in scripts: `duckgate init --path duckgate.toml`.

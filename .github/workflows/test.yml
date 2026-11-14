@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # called by publish.yml so a tag is only published after this passes
+  workflow_call:
 
 jobs:
   test:

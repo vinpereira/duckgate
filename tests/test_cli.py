@@ -43,7 +43,7 @@ def test_cli_help(runner):
 
 
 def test_cli_version_constant():
-    assert duckgate.__version__ == "0.11.0"
+    assert duckgate.__version__ == "0.12.0"
 
 
 def test_tables_command_no_config(runner, tmp_path, monkeypatch):
@@ -218,7 +218,7 @@ def test_piped_stdin_runs_as_query(runner, config_toml):
     with patch(ENGINE_SESSION, return_value=_mock_session_no_glue()):
         result = runner.invoke(cli, ["--format", "json"], input="SELECT 42 AS answer;")
     assert result.exit_code == 0, result.output
-    assert '"answer":42' in result.output
+    assert '"answer": 42' in result.output
 
 
 def test_query_and_file_are_mutually_exclusive(runner, config_toml):
@@ -288,3 +288,31 @@ def test_timed_out_query_prints_athena_hint_on_stderr(runner, config_toml):
     assert result.exit_code == 1
     assert '"db"."events"' in result.stderr
     assert "Hint:" not in result.stdout
+
+
+def test_one_shot_query_never_imports_pandas(tmp_path):
+    # a fresh interpreter: inside the test session other tests may have imported pandas
+    import subprocess
+    import sys
+
+    script = """
+import os, sys
+from unittest.mock import MagicMock, patch
+from botocore.credentials import Credentials, ReadOnlyCredentials
+from click.testing import CliRunner
+from duckgate.cli import cli
+os.chdir(sys.argv[1])
+open("duckgate.toml", "w").write('[aws]\\nprofile = "test"\\nregion = "eu-central-1"\\n')
+creds = MagicMock(spec=Credentials)
+creds.get_frozen_credentials.return_value = ReadOnlyCredentials("AKIA", "s", None, None)
+session = MagicMock()
+session.get_credentials.return_value = creds
+with patch("duckgate.engine.boto3.Session", return_value=session):
+    result = CliRunner().invoke(cli, ["--no-glue", "-q", "SELECT 1 AS a", "--format", "json"])
+assert result.exit_code == 0, result.output
+print("pandas" in sys.modules)
+"""
+    out = subprocess.run(
+        [sys.executable, "-c", script, str(tmp_path)], capture_output=True, text=True, check=True
+    )
+    assert out.stdout.strip() == "False"
