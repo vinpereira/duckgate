@@ -40,9 +40,9 @@ What's being considered for `duckgate`, not a commitment or a schedule. Shipped 
 ## Maintenance
 
 - **Raise the minimum DuckDB version** — **on demand**. `duckgate` accepts DuckDB 1.3.0+ and
-  CI tests that floor. DuckDB 1.4 reaches end of support on 2026-11-17 and 1.5 in March 2027,
-  while 2.0 is supported until at least October 2027. Likely move: require 2.0 once 1.5 is out
-  of support, or earlier if keeping 1.x working starts to cost real effort.
+  CI tests that floor. DuckDB 1.4 has been out of support since 2026-11-17 and 1.5 follows in
+  March 2027, while 2.0 is supported until at least October 2027. Likely move: require 2.0 once
+  1.5 is out of support, or earlier if keeping 1.x working starts to cost real effort.
 
 ## Out of scope
 
